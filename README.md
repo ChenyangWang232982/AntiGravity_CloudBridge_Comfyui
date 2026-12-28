@@ -34,7 +34,7 @@ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCount
 
 在云端的 `ComfyUI/custom_nodes` 里创建 `codex_cloud_bridge` 文件夹，把这个仓库的 `__init__.py` 和 `nodes.py` 复制进去。桥接程序 `bridge.py` 在 Windows 上运行。
 
-在启动 ComfyUI 的同一个云端终端设置桥接密钥，并用你原来的方式启动 ComfyUI。下面的 `python main.py` 是直接从 ComfyUI 目录启动的示例。
+桥接密钥可以在节点的 `bridge_token` 字段填写，也可以在启动 ComfyUI 的终端通过环境变量提供。下面是环境变量的设置方式，`python main.py` 是直接从 ComfyUI 目录启动的示例。
 
 ```bash
 read -rsp '桥接密钥: ' CODEX_BRIDGE_TOKEN
@@ -47,6 +47,8 @@ python main.py
 
 - `text` 接上游文本节点的 `STRING` 输出。文本作为给 Codex 的指令，比如「根据参考图写一段中文人物描述」。
 - `reference_image` 接 **Load Image** 等节点的 `IMAGE` 输出，每次输入一张图片。
+
+可选的 `bridge_token` 填本机桥接服务的密钥。填了就优先使用节点里的值，留空时读取云端的 `CODEX_BRIDGE_TOKEN`。节点字段会随工作流保存，分享或导出工作流前请清空它。
 
 把输出 **prompt** 连到 Anima 的文本编码节点，点 **Queue** 运行。
 

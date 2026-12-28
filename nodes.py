@@ -21,17 +21,20 @@ class CodexPrompt:
                 "text": ("STRING", {"forceInput": True}),
                 "reference_image": ("IMAGE",),
             },
+            "optional": {
+                "bridge_token": ("STRING", {"default": "", "multiline": False}),
+            },
         }
 
-    def rewrite(self, text, reference_image):
+    def rewrite(self, text, reference_image, bridge_token=""):
         if not text.strip():
             raise ValueError("Connect a text input containing instructions for Codex.")
         if reference_image.shape[0] != 1:
             raise ValueError("Codex Prompt accepts one reference image per request.")
 
-        token = os.environ.get("CODEX_BRIDGE_TOKEN", "").strip()
+        token = bridge_token.strip() or os.environ.get("CODEX_BRIDGE_TOKEN", "").strip()
         if not token:
-            raise RuntimeError("Set CODEX_BRIDGE_TOKEN before starting ComfyUI.")
+            raise RuntimeError("Enter bridge_token or set CODEX_BRIDGE_TOKEN before starting ComfyUI.")
 
         pixels = (reference_image[0].detach().cpu().clamp(0, 1) * 255).byte().numpy()
         image = Image.fromarray(pixels).convert("RGB")

@@ -1,0 +1,24 @@
+{
+  "display_name": "ComfyUI Desktop Bridge",
+  "description": "Listen for local bridge requests and start a desktop conversation.",
+  "command": "python",
+  "args": ["${PLUGIN_ROOT}/bridge.py"],
+  "restart_policy": "always",
+  "env": {
+    "ANTIGRAVITY_BRIDGE_TOKEN": "${BRIDGE_TOKEN}",
+    "ANTIGRAVITY_BRIDGE_DATA": "${PLUGIN_DATA}/comfyui"
+  },
+  "arguments": [
+    {
+      "key": "BRIDGE_TOKEN",
+      "description": "The random token shared with the ComfyUI node.",
+      "string_arg": {}
+    }
+  ],
+  "agent_permissions": {
+    "access_grants": [
+      "read_file(${PLUGIN_DATA}/comfyui/requests)",
+      "write_file(${PLUGIN_DATA}/comfyui/responses)"
+    ]
+  }
+}

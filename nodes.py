@@ -8,7 +8,15 @@ from urllib.request import ProxyHandler, Request, build_opener
 from PIL import Image
 
 
-class CodexPrompt:
+MODEL_PRESETS = {
+    "Gemini Neon (High)": "gemini-4-neon-high",
+    "Gemini Helium (High)": "gemini-helium-high",
+    "Gemini Carbon (High)": "gemini-4-carbon-high",
+    "Gemini Hydrogen (High)": "gemini-4-hydrogen-high",
+}
+
+
+class AntigravityPrompt:
     CATEGORY = "text"
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("prompt",)
@@ -23,18 +31,22 @@ class CodexPrompt:
             },
             "optional": {
                 "bridge_token": ("STRING", {"default": "", "multiline": False}),
+                "model": (["default", *MODEL_PRESETS, "flash_lite", "flash", "pro"],),
+                "model_id": ("STRING", {"default": "", "multiline": False}),
             },
         }
 
-    def rewrite(self, text, reference_image, bridge_token=""):
+    def rewrite(self, text, reference_image, bridge_token="", model="default", model_id=""):
         if not text.strip():
-            raise ValueError("Connect a text input containing instructions for Codex.")
+            raise ValueError("Connect a text input containing instructions for Antigravity.")
         if reference_image.shape[0] != 1:
-            raise ValueError("Codex Prompt accepts one reference image per request.")
+            raise ValueError("Antigravity Prompt accepts one reference image per request.")
 
-        token = bridge_token.strip() or os.environ.get("CODEX_BRIDGE_TOKEN", "").strip()
+        token = bridge_token.strip() or os.environ.get(
+            "ANTIGRAVITY_BRIDGE_TOKEN", os.environ.get("CODEX_BRIDGE_TOKEN", "")
+        ).strip()
         if not token:
-            raise RuntimeError("Enter bridge_token or set CODEX_BRIDGE_TOKEN before starting ComfyUI.")
+            raise RuntimeError("Enter bridge_token or set ANTIGRAVITY_BRIDGE_TOKEN before starting ComfyUI.")
 
         pixels = (reference_image[0].detach().cpu().clamp(0, 1) * 255).byte().numpy()
         image = Image.fromarray(pixels).convert("RGB")
@@ -45,8 +57,13 @@ class CodexPrompt:
             "instruction": text,
             "image_png": base64.b64encode(buffer.getvalue()).decode("ascii"),
         }
+        selected_model = model_id.strip() or MODEL_PRESETS.get(model, model)
+        if selected_model != "default":
+            payload["model"] = selected_model
 
-        port = int(os.environ.get("CODEX_BRIDGE_REMOTE_PORT", "18787"))
+        port = int(os.environ.get(
+            "ANTIGRAVITY_BRIDGE_REMOTE_PORT", os.environ.get("CODEX_BRIDGE_REMOTE_PORT", "18787")
+        ))
         request = Request(
             f"http://127.0.0.1:{port}/rewrite",
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -62,16 +79,16 @@ class CodexPrompt:
                 detail = json.load(exc).get("error", detail)
             except (ValueError, AttributeError):
                 pass
-            raise RuntimeError(f"Codex bridge HTTP {exc.code}: {detail}") from exc
+            raise RuntimeError(f"Antigravity bridge HTTP {exc.code}: {detail}") from exc
         except (URLError, TimeoutError) as exc:
             raise RuntimeError(
-                f"Cannot reach the Codex bridge on 127.0.0.1:{port}. "
+                f"Cannot reach the Antigravity bridge on 127.0.0.1:{port}. "
                 "Check the SSH tunnel and the bridge on your computer."
             ) from exc
         except ValueError as exc:
-            raise RuntimeError("Codex bridge returned invalid JSON.") from exc
+            raise RuntimeError("Antigravity bridge returned invalid JSON.") from exc
 
         text = result.get("text") if isinstance(result, dict) else None
         if not isinstance(text, str) or not text.strip():
-            raise RuntimeError("Codex bridge returned no prompt text.")
+            raise RuntimeError("Antigravity bridge returned no prompt text.")
         return (text,)

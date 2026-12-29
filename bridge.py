@@ -93,7 +93,11 @@ def send_to_antigravity(executable, sidecar_data, request_text, model):
             try:
                 event = json.loads(path.read_text(encoding="utf-8-sig"))
                 created = event["payload"]["newConversation"]
-                if event.get("error") or created["prompt"] != request_text:
+                recorded_prompt = created["prompt"]
+                if event.get("error") or not isinstance(recorded_prompt, str):
+                    continue
+                # agentapi trims the prompt before recording the event.
+                if recorded_prompt.rstrip() != request_text.rstrip():
                     continue
                 conversation_id = created["conversationId"]
             except (OSError, ValueError, KeyError, TypeError):

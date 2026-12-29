@@ -1,6 +1,6 @@
 # ComfyUI Antigravity Desktop Bridge
 
-在云端 ComfyUI 工作流里添加 **Antigravity Prompt (Desktop Bridge)** 节点。节点通过 SSH 隧道把文本指令和参考图交给你电脑上运行的 **Google Antigravity 桌面软件**。桌面插件用内置的 `agentapi` 创建一个专用对话，读取参考图并把回复传回工作流。
+在云端 ComfyUI 工作流里添加 **Antigravity Prompt (Desktop Bridge)** 节点。节点通过 SSH 隧道把文本指令和参考图交给你电脑上运行的 **Google Antigravity 桌面软件**。桌面插件用内置的 `agentapi` 创建并复用一个专用对话，读取参考图并把回复传回工作流。
 
 ```text
 云端 ComfyUI 节点 → 云端 127.0.0.1:18787
@@ -23,7 +23,9 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 在已登录的 Antigravity 桌面软件中，打开 **Plugins → Installed**，启用 **ComfyUI Desktop Bridge**，审核插件数据目录的读写范围，并填入刚生成的 `BRIDGE_TOKEN`。如果列表还没刷新，重启 Antigravity 软件。插件启动后由桌面软件管理，运行它需要 `python` 在 Windows 的 PATH 中。
 
-每次请求会在插件的专用项目里创建桌面对话，读取临时输入文件，并通过独立的结果文件回传文本。当前一次处理一个请求。插件配置走 Antigravity 的正常权限审查。 [Antigravity Sidecar 文档](https://antigravity.google/docs/sidecars/)
+第一次请求会在插件的专用项目里创建 **ComfyUI Desktop Bridge** 对话。之后的请求会进入同一个对话，重启插件后也会继续复用，所以会保留上下文。每次仍使用自己的参考图和结果文件，并且可以选择模型。当前一次处理一个请求。 [Antigravity Sidecar 文档](https://antigravity.google/docs/sidecars/)
+
+要从新对话开始，先停用插件，再移走本机的 `~/.gemini/antigravity/sidecar_data/comfyui-desktop-bridge/bridge/data/conversation-id.txt`，然后重新启用插件。这只重置桥接指针，旧对话仍可在 Antigravity 中查看。
 
 ## 2. 从本机打开反向隧道
 

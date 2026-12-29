@@ -87,6 +87,8 @@ def send_to_antigravity(executable, sidecar_data, request_text, model):
         return
 
     events_dir = sidecar_data.parent / "events"
+    # The first line contains the unique request and response paths.
+    request_line = request_text.partition("\n")[0].rstrip()
     deadline = monotonic() + 5
     while monotonic() < deadline:
         for path in sorted(events_dir.glob("*.json"), reverse=True):
@@ -96,8 +98,8 @@ def send_to_antigravity(executable, sidecar_data, request_text, model):
                 recorded_prompt = created["prompt"]
                 if event.get("error") or not isinstance(recorded_prompt, str):
                     continue
-                # agentapi trims the prompt before recording the event.
-                if recorded_prompt.rstrip() != request_text.rstrip():
+                # agentapi may record only the first line of a multiline prompt.
+                if recorded_prompt.partition("\n")[0].rstrip() != request_line:
                     continue
                 conversation_id = created["conversationId"]
             except (OSError, ValueError, KeyError, TypeError):
